@@ -1,0 +1,743 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hallway simulator: fear- and reward-driven compulsion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --ink:#1D2532; --muted:#596374; --line:#D6DCE4; --cell:#E6EAF0; --ghost:#6F7A8A;
+  --c0:#2A7A77; --c1:#B4761A; --c2:#6A4D9F; --c3:#B53A5C;
+  --a0:#2F6DB0; --a1:#C2652A; --a2:#7D8796; --eye:#FFFFFF; --pupil:#1D2532;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151C; --surface:#1A2029; --ink:#E3E8EF; --muted:#9AA4B4; --line:#2D3541; --cell:#232A35; --ghost:#A3ADBC;
+    --c0:#52B6B1; --c1:#E3A643; --c2:#A98CE2; --c3:#E56C8E;
+    --a0:#6FA8E6; --a1:#EE925A; --a2:#9AA4B4; --eye:#F4F6F9; --pupil:#11151C;
+  color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151C; --surface:#1A2029; --ink:#E3E8EF; --muted:#9AA4B4; --line:#2D3541; --cell:#232A35; --ghost:#A3ADBC;
+  --c0:#52B6B1; --c1:#E3A643; --c2:#A98CE2; --c3:#E56C8E;
+  --a0:#6FA8E6; --a1:#EE925A; --a2:#9AA4B4; --eye:#F4F6F9; --pupil:#11151C;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Work Sans",system-ui,-apple-system,"Segoe UI",sans-serif;}
+h1,h2,h3{font-family:"Literata",Georgia,"Times New Roman",serif;font-weight:600;line-height:1.2;margin:0;}
+h1{font-size:clamp(1.6rem,3.2vw,2.3rem);letter-spacing:-0.01em;}
+h2{font-size:1.25rem;margin-bottom:.35rem;}
+h3{font-size:1rem;}
+p{margin:.35rem 0;}
+.muted{color:var(--muted);}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 48px;}
+header.top{display:grid;gap:.5rem;margin-bottom:22px;max-width:760px;}
+header.top p{color:var(--muted);}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start;}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr);}}
+
+/* Controls */
+aside{display:grid;gap:10px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;padding-right:4px;}
+@media (max-width:900px){aside{position:static;max-height:none;overflow:visible;}}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;}
+summary{cursor:pointer;font-weight:600;padding:2px 0;}
+summary:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+.ctrl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0 4px;font-size:.86rem;}
+.ctrl label{color:var(--ink);}
+.ctrl output{font-variant-numeric:tabular-nums;color:var(--muted);}
+.ctrl input{grid-column:1 / -1;width:100%;accent-color:var(--ink);}
+.group-note{font-size:.8rem;color:var(--muted);margin:4px 0 0;}
+.actions{display:flex;gap:8px;flex-wrap:wrap;}
+button{font:inherit;font-weight:500;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:8px 14px;cursor:pointer;}
+button.ghostbtn{background:transparent;color:var(--ink);border-color:var(--line);}
+button:disabled{opacity:.55;cursor:progress;}
+.status{font-size:.82rem;color:var(--muted);min-height:1.2em;}
+
+/* Main */
+main{display:grid;gap:34px;min-width:0;}
+section > .head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+
+/* Hallways */
+.replay-ctrls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-size:.9rem;}
+.replay-ctrls input[type=range]{flex:1 1 220px;accent-color:var(--ink);}
+.eplabel{font-variant-numeric:tabular-nums;min-width:15ch;}
+.lanes{display:grid;gap:12px;}
+.lane{display:grid;grid-template-columns:170px minmax(0,1fr) 190px;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--lc);border-radius:10px;padding:12px 14px;}
+@media (max-width:700px){.lane{grid-template-columns:minmax(0,1fr);}}
+.lane-name{font-weight:600;}
+.lane-sub{font-size:.8rem;color:var(--muted);}
+.hall-scroll{overflow-x:auto;}
+.hall{display:grid;gap:3px;min-width:420px;}
+.cell{aspect-ratio:1;background:var(--cell);border-radius:5px;display:grid;place-items:center;position:relative;}
+.cell.start{box-shadow:inset 0 -3px 0 var(--line);}
+.cell svg{width:72%;height:72%;}
+.cell .agent{width:62%;height:62%;border-radius:50%;background:var(--lc);position:relative;}
+.agent .eye{position:absolute;top:28%;width:28%;height:28%;border-radius:50%;background:var(--eye);transition:left .2s;}
+.agent .eye::after{content:"";position:absolute;width:52%;height:52%;border-radius:50%;background:var(--pupil);top:24%;left:44%;transition:left .2s;}
+.agent .eye.l{left:40%;} .agent .eye.r{left:66%;}
+.agent.looking .eye.l{left:6%;} .agent.looking .eye.r{left:32%;}
+.agent.looking .eye::after{left:4%;}
+.agent.looking::before{content:"";position:absolute;right:100%;top:18%;width:70%;height:64%;background:linear-gradient(to left,var(--lc),transparent);opacity:.35;clip-path:polygon(100% 35%,0 0,0 100%,100% 65%);}
+@media (prefers-reduced-motion: reduce){.agent .eye,.agent .eye::after{transition:none;}}
+.cell .agent.gone{opacity:.25;}
+.ghostfig{fill:var(--ghost);}
+.ghostfig.unseen{opacity:.32;}
+.ghostfig.caught{fill:var(--lc);}
+.diamondfig{fill:none;stroke:var(--ink);stroke-width:2;}
+.lane-info{font-size:.84rem;display:grid;gap:4px;}
+.meter{height:7px;background:var(--cell);border-radius:4px;overflow:hidden;}
+.meter > span{display:block;height:100%;background:var(--lc);}
+.outcome{font-weight:600;}
+.legend-line{font-size:.82rem;color:var(--muted);margin-top:10px;}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);}
+.seg button{border:none;border-radius:0;background:transparent;color:var(--ink);padding:6px 12px;font-size:.86rem;border-right:1px solid var(--line);}
+.seg button:last-child{border-right:none;}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--ink);color:var(--bg);}
+.viewbar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:.86rem;}
+.viewbar .lbl{color:var(--muted);margin-right:6px;}
+.tabbar{margin-bottom:14px;}
+.in-head{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px;}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.82rem;}
+.stat b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;}
+.stat span{color:var(--muted);}
+.sweepbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:12px;font-size:.86rem;}
+.sweepbar label{display:grid;gap:4px;color:var(--muted);}
+.sweepbar select,.sweepbar input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;}
+.sweepbar input{width:6.5em;}
+.sweepchart{padding:14px;}
+.alegend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;margin:0 0 10px;}
+.alegend span{display:inline-flex;align-items:center;gap:6px;}
+.alegend i{width:16px;height:3px;border-radius:2px;display:inline-block;}
+tr.cur td{background:var(--cell);}
+td.act{text-align:left;}
+
+/* Charts */
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.86rem;margin-bottom:12px;}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.legend i{width:18px;height:3px;border-radius:2px;display:inline-block;}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px;}
+.chart h3{font-size:.95rem;margin-bottom:2px;}
+.chart p{font-size:.78rem;color:var(--muted);margin:0 0 4px;}
+.chart svg{width:100%;height:auto;display:block;}
+.chart text{font:11px "Work Sans",system-ui,sans-serif;fill:var(--muted);}
+
+/* Table */
+.table-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:760px;}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;}
+th:first-child,td:first-child{text-align:left;}
+th{font-weight:600;color:var(--muted);vertical-align:bottom;}
+tr:last-child td{border-bottom:none;}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:baseline;}
+.notes{max-width:760px;font-size:.9rem;}
+.notes p{color:var(--muted);}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Hallway simulator: where does compulsion come from?</h1>
+    <p>Four agents walk a hallway toward a diamond while a ghost may appear behind them. Each step they can advance, check behind them, or escape. The agents share one learning model and differ by a single distortion, so you can watch how each one’s beliefs, values and habits develop over many episodes.</p>
+  </header>
+
+  <div class="layout">
+    <aside id="controls" aria-label="Model parameters"></aside>
+
+    <main>
+      <section aria-labelledby="replay-h">
+        <div class="head">
+          <div>
+            <h2 id="replay-h">Watch an episode</h2>
+            <p class="muted">One simulated individual per profile, all on the same episode number.</p>
+          </div>
+        </div>
+        <div class="replay-ctrls">
+          <button id="playBtn" type="button">Play</button>
+          <button id="stepBtn" type="button" class="ghostbtn">Step</button>
+          <button id="restartBtn" type="button" class="ghostbtn">Restart episode</button>
+          <input id="epSlider" type="range" min="1" max="1" value="1" aria-label="Episode">
+          <span class="eplabel" id="epLabel"></span>
+        </div>
+        <div class="seg tabbar" role="tablist" aria-label="Episode view">
+          <button type="button" role="tab" id="tab-hall" aria-selected="true" aria-controls="panel-hall">Hallway</button>
+          <button type="button" role="tab" id="tab-in" aria-selected="false" aria-controls="panel-in">Inside the agent</button>
+        </div>
+        <div id="panel-hall" role="tabpanel" aria-labelledby="tab-hall">
+          <div class="lanes" id="lanes"></div>
+          <p class="legend-line">The hallway runs left to right, with the diamond at the far right. The agent’s eyes turn backward on steps when it checks. A faint ghost is one the agent hasn’t seen; a solid ghost is one it has spotted. The bar shows how likely the agent believes it is that the ghost is behind it.</p>
+        </div>
+        <div id="panel-in" role="tabpanel" aria-labelledby="tab-in" hidden>
+          <div class="in-head"><span class="muted">Agent:</span><div class="seg" id="inPick" role="group" aria-label="Choose agent"></div></div>
+          <div class="stats" id="inStats"></div>
+          <div class="alegend" id="aLegend"></div>
+          <div class="charts" id="inCharts"></div>
+          <h3 style="margin:18px 0 8px">Step by step</h3>
+          <p class="muted" style="font-size:.82rem;margin-bottom:8px">Values are what the agent saw when choosing: learned value plus the danger term. The highlighted row is the current step.</p>
+          <div class="table-scroll"><table id="inTable"></table></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="charts-h">
+        <div class="head">
+          <div>
+            <h2 id="charts-h">Behavior across episodes</h2>
+            <p class="muted">Averaged over all simulated individuals and smoothed. Shaded bands are 95% intervals for the average; where two profiles’ bands overlap, this run can’t tell them apart.</p>
+          </div>
+        </div>
+        <div class="viewbar">
+          <div><span class="lbl">Profiles</span><div class="seg" id="profPick" role="group" aria-label="Profiles shown"></div></div>
+          <div><span class="lbl">Plot</span><div class="seg" id="modePick" role="group" aria-label="Plot type">
+            <button type="button" data-mode="value" aria-pressed="true">Value</button><button type="button" data-mode="rate" aria-pressed="false">Rate of change</button></div></div>
+          <div><span class="lbl">95% interval</span><div class="seg" id="bandPick" role="group" aria-label="Show uncertainty band">
+            <button type="button" data-b="1" aria-pressed="true">Show</button><button type="button" data-b="0" aria-pressed="false">Hide</button></div></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="charts" id="charts"></div>
+      </section>
+
+      <section aria-labelledby="sweep-h">
+        <div class="head">
+          <div>
+            <h2 id="sweep-h">Parameter sweep</h2>
+            <p class="muted">Runs the full simulation at several values of one parameter, keeping every other slider as it is, and plots each profile’s average over the last 50 episodes with 95% intervals. Use it for sensitivity checks on shared settings and dose-response curves for distortions.</p>
+          </div>
+        </div>
+        <div class="sweepbar">
+          <label>Parameter<select id="swParam"></select></label>
+          <label>From<input id="swFrom" type="number" step="any"></label>
+          <label>To<input id="swTo" type="number" step="any"></label>
+          <label>Points<input id="swN" type="number" min="2" max="12" step="1" value="6"></label>
+          <button id="swRun" type="button">Run sweep</button>
+          <span class="status" id="swStatus" role="status"></span>
+        </div>
+        <div class="viewbar"><div><span class="lbl">Measure</span><div class="seg" id="swMeasure" role="group" aria-label="Measure"></div></div></div>
+        <div class="chart sweepchart" id="swChart"><p class="muted">Pick a parameter and run a sweep.</p></div>
+        <p class="legend-line" id="swNote"></p>
+      </section>
+
+      <section aria-labelledby="table-h">
+        <div class="head">
+          <div>
+            <h2 id="table-h">Early vs. late learning</h2>
+            <p class="muted">Averages over the first and last 50 episodes, plus each agent’s learned values at the end.</p>
+          </div>
+        </div>
+        <div class="table-scroll"><table id="summary"></table></div>
+      </section>
+
+      <section class="notes" aria-labelledby="notes-h">
+        <h2 id="notes-h">How the model works</h2>
+        <p><strong>Rules.</strong> The ghost spawns a set distance behind the agent and closes in faster than the agent walks. Checking doesn’t scare it off; it only tells the agent where it is. Being looked at slows the ghost (to 1 cell by default) but doesn’t stop it, so a check is safer than standing still but staring at the ghost can’t hold it off forever. Reaching the diamond at the exit ends the episode safely. Escaping is always safe and worth nothing.</p>
+        <p><strong>Beliefs.</strong> Each agent tracks the probability that the ghost is absent or at each distance (a small hidden Markov model). Across episodes it learns the spawn chance with a Beta prior; at the end of each episode it learns how often the ghost actually spawned. A check that misses the ghost is interpreted using the agent’s believed check accuracy.</p>
+        <p><strong>Learning and choice.</strong> Action values are learned by temporal-difference learning over states made of steps left, belief level, and the ghost’s distance if known. A check earns relief equal to the drop in anxiety (believed chance of the ghost × the agent’s learned attack cost), scaled by the relief weight. Escaping is always worth 0, so its value is fixed rather than learned. Advancing gets a belief-based danger term (believed chance the ghost could catch you × learned attack cost). Choices are made by softmax.</p>
+        <p><strong>Anxiety, costs and losses.</strong> Anxiety at each step is the believed chance the ghost is behind times the agent’s own learned cost of an attack, so an agent that underestimates attacks also feels less afraid. Relief from a check is scaled the same way. A check costs the check cost immediately and lets the diamond decay for a step. Getting caught gives the attack loss as a negative reward and also updates the agent’s learned cost of an attack.</p>
+        <p><strong>Profiles.</strong> Neurotypical: accurate prior, accurate trust in checks, equal learning rates. Inflated prior: believes the ghost spawns more often than it does. Distrust of evidence: believes checks are less reliable than they are. Inflated reward value: learns strongly from good surprises and weakly from bad ones, including how costly an attack is.</p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+//SIM-START
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+const PROFILES=[
+  {id:'control',name:'Neurotypical',sub:'Accurate beliefs, balanced learning',color:'var(--c0)'},
+  {id:'inflated',name:'Inflated prior',sub:'Overestimates how often the ghost appears',color:'var(--c1)'},
+  {id:'distrust',name:'Distrust of evidence',sub:'Doubts what its checks show',color:'var(--c2)'},
+  {id:'sud',name:'Inflated reward value',sub:'Learns from wins, barely from harm',color:'var(--c3)'}
+];
+
+function agentConfig(id,P){
+  const c={priorMean:Math.max(0.005,P.h),priorStrength:20,thetaHat:P.theta,aPlus:P.alpha,aMinus:P.alpha};
+  if(id==='inflated'){c.priorMean=Math.min(0.95,Math.max(0.005,P.h)*P.priorMult);c.priorStrength=P.priorStrength;}
+  if(id==='distrust'){c.thetaHat=P.thetaHat;}
+  if(id==='sud'){c.aPlus=P.aPlus;c.aMinus=P.aMinus;}
+  return c;
+}
+
+function knownDist(bel){for(let d=1;d<bel.length;d++){if(bel[d]>0.95)return d;}return 0;}
+function massLE(bel,x){let m=0;for(let d=1;d<bel.length&&d<=x;d++)m+=bel[d];return m;}
+function normalize(bel){let s=0;for(let i=0;i<bel.length;i++)s+=bel[i];if(s>0){for(let i=0;i<bel.length;i++)bel[i]/=s;}else{bel.fill(0);bel[0]=1;}}
+function shiftBelief(bel,sh){
+  const D=bel.length-1,nb=new Float64Array(D+1);
+  nb[0]=bel[0];
+  for(let d=1;d<=D;d++){const nd=d-sh;if(nd>=1)nb[nd]+=bel[d];}
+  for(let i=0;i<=D;i++)bel[i]=nb[i];
+  normalize(bel);
+}
+function stateIndex(bel,k,P){
+  const p=1-bel[0];
+  const bin=p<0.1?0:(p<0.3?1:2);
+  return ((k-1)*3+bin)*(P.D+1)+knownDist(bel);
+}
+function softmaxPick(q,beta,rng){
+  const m=Math.max(q[0],q[1],q[2]);
+  const w=[Math.exp(beta*(q[0]-m)),Math.exp(beta*(q[1]-m)),Math.exp(beta*(q[2]-m))];
+  let u=rng()*(w[0]+w[1]+w[2]);
+  for(let i=0;i<3;i++){u-=w[i];if(u<=0)return i;}
+  return 2;
+}
+
+function runEpisode(ag,cfg,P,dev,rE,rA,frames){
+  const K=P.K,D=P.D,sp=P.speed;
+  const h=P.h,R=P.R;
+  const bel=new Float64Array(D+1);bel[0]=1;
+  const hHat=ag.a/(ag.a+ag.b);
+  let pos=0,md=0,t=0,checks=0,reckless=0,spawns=0,opp=0,done=false,outcome='timeout',anxSum=0;
+  if(frames)frames.push({pos:0,md:0,caught:false,act:null,seen:null,p:0,known:false,outcome:null,t:0,start:true,hHat,Vatk:ag.Vatk});
+  while(!done){
+    // Ghost may spawn; the agent's prediction step mirrors this.
+    if(md===0){opp++;if(rE()<h){md=D;spawns++;}}
+    const pm=bel[0]*hHat;bel[0]-=pm;bel[D]+=pm;
+
+    const k=K-pos;
+    const s=stateIndex(bel,k,P);
+    const pC=[k>1?massLE(bel,sp-1):0,P.cs>0?massLE(bel,P.cs):0,0];
+    const cost=-ag.Vatk,pNow=1-bel[0],anx=pNow*cost;anxSum+=anx;
+    const qraw=[ag.Q[s*3],ag.Q[s*3+1],0]; // escaping is always worth exactly 0, so its value is known, not learned
+    const qn=[0,1,2].map(a=>qraw[a]+P.wmb*pC[a]*ag.Vatk);
+    const a=softmaxPick(qn,P.beta,rA);
+
+    const kd=knownDist(bel);
+    if(a===0&&kd>0&&kd-(k-1)*(sp-1)<=0)reckless++;
+
+    let r=0,seen=null,caught=false,relief=0;
+    if(a===2){done=true;outcome='escaped';}
+    else{
+      if(a===1){
+        checks++;r-=P.c;
+        const before=1-bel[0];
+        if(md>0&&rE()<P.theta){bel.fill(0);bel[md]=1;seen=md;}
+        else{seen=0;for(let d=1;d<=D;d++)bel[d]*=(1-cfg.thetaHat);normalize(bel);}
+        const after=1-bel[0];
+        relief=P.rho*Math.max(0,(before-after)*cost);r+=relief;
+      }
+      const shrink=a===0?sp-1:(a===1?P.cs:sp); // being looked at slows the ghost to P.cs cells
+      if(a===0)pos++;
+      if(a===0&&pos>=K){r+=R*Math.pow(P.kappa,t);done=true;outcome='diamond';}
+      else{
+        if(md>0){md-=shrink;if(md<=0){md=0;caught=true;r-=P.L;done=true;outcome='attacked';}}
+        if(!done)shiftBelief(bel,shrink);
+      }
+    }
+    t++;
+    if(!done&&t>=P.maxT){done=true;outcome='timeout';}
+
+    let target=r;
+    if(!done){const s2=stateIndex(bel,K-pos,P);target+=P.gamma*Math.max(ag.Q[s2*3],ag.Q[s2*3+1],0);}
+    const qi=s*3+a,dl=target-ag.Q[qi],lr=dl>0?cfg.aPlus:cfg.aMinus;
+    ag.Q[qi]+=lr*dl;
+
+    if(frames){
+      const m=Math.max(...qn),ex=qn.map(v=>Math.exp(P.beta*(v-m))),se=ex[0]+ex[1]+ex[2];
+      frames.push({pos,md,caught,act:a,seen,p:1-bel[0],known:knownDist(bel)>0,outcome:done?outcome:null,t,
+        pBefore:pNow,anx,anxAfter:(1-bel[0])*cost,cost,qraw,qn,probs:ex.map(v=>v/se),danger:pC.map(v=>P.wmb*v*ag.Vatk),
+        r,relief,delta:dl,lr,qNew:ag.Q[qi]});
+    }
+  }
+  if(outcome==='attacked'){const dl=-P.L-ag.Vatk;ag.Vatk+=(dl>0?cfg.aPlus:cfg.aMinus)*dl;}
+  ag.a+=spawns;ag.b+=opp-spawns;
+  if(frames)frames[0].after={hHat:ag.a/(ag.a+ag.b),Vatk:ag.Vatk,spawns};
+  return {checks,reckless,outcome,anx:anxSum/Math.max(1,t)};
+}
+
+function simulate(P){
+  const E=P.Etrain,nS=P.K*3*(P.D+1);
+  const startIdx=((P.K-1)*3)*(P.D+1);
+  const keys=['checks','diamond','attacked','escaped','reckless','qadv','hhat','vatk','anx'];
+  const results=[],traces=[];
+  PROFILES.forEach((prof,pi)=>{
+    const cfg=agentConfig(prof.id,P);
+    const res={};keys.forEach(k=>res[k]=new Float64Array(E));
+    const ind={};keys.forEach(k=>ind[k]=new Float32Array(P.N*E));
+    for(let n=0;n<P.N;n++){
+      const rE=mulberry32(P.seed*1000+n*7919+1);
+      const rA=mulberry32(P.seed*3001+n*104729+pi*17+5);
+      const ag={a:cfg.priorMean*cfg.priorStrength,b:(1-cfg.priorMean)*cfg.priorStrength,Q:new Float64Array(nS*3).fill(P.q0*P.R),Vatk:-0.25*P.L};
+      const rec=(n===0&&!P.noTrace)?[]:null;
+      for(let e=0;e<E;e++){
+        const fr=rec?[]:null;
+        const ep=runEpisode(ag,cfg,P,false,rE,rA,fr);
+        const oc=ep.outcome==='timeout'?'escaped':ep.outcome;
+        const v={checks:ep.checks,diamond:oc==='diamond'?1:0,attacked:oc==='attacked'?1:0,escaped:oc==='escaped'?1:0,
+          reckless:ep.reckless,qadv:ag.Q[startIdx*3],hhat:ag.a/(ag.a+ag.b),vatk:ag.Vatk,anx:ep.anx};
+        for(const k of keys){res[k][e]+=v[k];ind[k][n*E+e]=v[k];}
+        if(rec)rec.push(fr);
+      }
+      if(rec)traces[pi]=rec;
+    }
+    keys.forEach(k=>{for(let e=0;e<E;e++)res[k][e]/=P.N;});
+    res.ind=ind;res.N=P.N;
+    results[pi]=res;
+  });
+  return {results,traces,E};
+}
+//SIM-END
+
+// ---------- UI ----------
+const SPEC=[
+  {group:'Hallway and ghost',note:'The world every agent learns in.',items:[
+    ['K','Steps to the diamond',3,10,1,5],
+    ['D','Distance the ghost spawns behind',2,8,1,6],
+    ['speed','Ghost speed (cells per step)',1,4,1,3],
+    ['cs','Ghost speed while being checked',0,3,1,1],
+    ['h','Spawn chance per step',0,0.3,0.01,0.06],
+    ['theta','Check accuracy',0.3,1,0.05,0.8],
+    ['R','Diamond value',0,30,1,10],
+    ['kappa','Diamond decay per step',0.8,1,0.01,0.95],
+    ['L','Attack loss',0,50,1,20],
+    ['c','Check cost',0,2,0.1,1],
+    ['maxT','Step limit per episode',10,40,1,20]]},
+  {group:'Learning (all profiles)',note:'Shared by every agent.',items:[
+    ['alpha','Learning rate',0.01,0.5,0.01,0.15],
+    ['beta','Choice consistency (softmax β)',0.1,3,0.1,1.5],
+    ['gamma','Discount',0.5,1,0.01,0.95],
+    ['rho','Relief weight',0,1,0.05,0.15],
+    ['wmb','Weight on believed danger',0,2,0.1,1],
+    ['q0','Starting value of advance/check (× diamond)',0,1,0.05,0.6]]},
+  {group:'Profile distortions',note:'Each profile differs from neurotypical only by its own setting.',items:[
+    ['priorMult','Inflated prior: believed spawn chance ×',1,6,0.5,3],
+    ['priorStrength','Inflated prior: strength (pseudo-observations)',10,3000,10,400],
+    ['thetaHat','Distrust: believed check accuracy',0.05,1,0.05,0.4],
+    ['aPlus','Reward profile: learning from good surprises',0.01,1,0.01,0.4],
+    ['aMinus','Reward profile: learning from bad surprises',0.01,1,0.01,0.03]]},
+  {group:'Simulation',note:'More individuals give smoother curves but take longer.',items:[
+    ['Etrain','Episodes',50,1000,50,400],
+    ['N','Simulated individuals per profile',5,100,5,30],
+    ['seed','Random seed',1,999,1,7]]}
+];
+
+const controls=document.getElementById('controls');
+const inputs={};
+function fmtVal(step,v){const dec=step<1?(String(step).split('.')[1]||'').length:0;return Number(v).toFixed(dec);}
+SPEC.forEach((g,gi)=>{
+  const det=document.createElement('details');det.open=gi<3;
+  const sum=document.createElement('summary');sum.textContent=g.group;det.appendChild(sum);
+  const note=document.createElement('p');note.className='group-note';note.textContent=g.note;det.appendChild(note);
+  g.items.forEach(([key,label,min,max,step,def])=>{
+    const row=document.createElement('div');row.className='ctrl';
+    const id='in-'+key;
+    row.innerHTML=`<label for="${id}">${label}</label><output id="out-${key}" for="${id}"></output><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${def}">`;
+    det.appendChild(row);
+    const inp=row.querySelector('input'),out=row.querySelector('output');
+    const sync=()=>{out.textContent=fmtVal(step,inp.value);};
+    inp.addEventListener('input',sync);sync();
+    inputs[key]={inp,def,step,sync};
+  });
+  controls.appendChild(det);
+});
+const actionsBox=document.createElement('div');actionsBox.className='actions';
+actionsBox.innerHTML='<button id="runBtn" type="button">Run simulation</button><button id="resetBtn" type="button" class="ghostbtn">Reset to defaults</button>';
+controls.appendChild(actionsBox);
+const statusEl=document.createElement('p');statusEl.className='status';statusEl.setAttribute('role','status');controls.appendChild(statusEl);
+
+function readParams(){const P={};for(const k in inputs)P[k]=parseFloat(inputs[k].inp.value);return P;}
+
+// Legend
+
+
+// ---------- Charts ----------
+function smooth(arr,w){
+  const n=arr.length,out=new Float64Array(n),h=Math.floor(w/2),cs=new Float64Array(n+1);
+  for(let i=0;i<n;i++)cs[i+1]=cs[i]+arr[i];
+  for(let i=0;i<n;i++){const a=Math.max(0,i-h),b=Math.min(n-1,i+h);out[i]=(cs[b+1]-cs[a])/(b-a+1);}
+  return out;
+}
+// 95% interval of the mean across simulated individuals, for a smoothed (or rate) curve
+function bandOf(res,key,E,win,mode){
+  const N=res.N,ind=res.ind[key],s1=new Float64Array(E),s2=new Float64Array(E);
+  for(let n=0;n<N;n++){
+    const row=ind.subarray(n*E,(n+1)*E),c=mode==='rate'?rateOf(row,win):smooth(row,win);
+    for(let e=0;e<E;e++){s1[e]+=c[e];s2[e]+=c[e]*c[e];}
+  }
+  const lo=new Float64Array(E),hi=new Float64Array(E);
+  for(let e=0;e<E;e++){const m=s1[e]/N,v=N>1?Math.max(0,(s2[e]-N*m*m)/(N-1)):0,h=1.96*Math.sqrt(v/N);lo[e]=m-h;hi[e]=m+h;}
+  return [lo,hi];
+}
+function fmtTick(v,pct){if(pct)return Math.round(v*100)+'%';const a=Math.abs(v);if(a===0)return '0';return a>=10?v.toFixed(0):a>=1?v.toFixed(1):a>=0.01?v.toFixed(2):v.toPrecision(1);}
+function rateOf(arr,win){
+  const sm=smooth(arr,win),n=sm.length,h=Math.max(1,win),out=new Float64Array(n);
+  for(let i=0;i<n;i++){const a=Math.max(0,i-h),b=Math.min(n-1,i+h);out[i]=b>a?10*(sm[b]-sm[a])/(b-a):0;}
+  return smooth(out,win);
+}
+function lineChart(lines,o){
+  // lines: [{data,color,dash}], o: {W,H,lo,hi,pct,xlab,xmax,title,mark}
+  const W=o.W||340,H=o.H||190,ml=42,mr=10,mt=10,mb=26,n=Math.max(...lines.map(l=>l.data.length));
+  let lo=o.lo,hi=o.hi;
+  if(lo===undefined){lo=Infinity;hi=-Infinity;lines.forEach(l=>{l.data.forEach(v=>{if(v<lo)lo=v;if(v>hi)hi=v;});if(l.band){l.band[0].forEach(v=>{if(v<lo)lo=v;});l.band[1].forEach(v=>{if(v>hi)hi=v;});}});
+    lo=Math.min(lo,0);hi=Math.max(hi,0);const pad=(hi-lo)*0.08||1;hi+=hi>0?pad:0;lo-=lo<0?pad:0;}
+  if(hi-lo<1e-9)hi=lo+1;
+  const X=i=>ml+(W-ml-mr)*i/Math.max(1,n-1),Y=v=>mt+(H-mt-mb)*(1-(v-lo)/(hi-lo));
+  let g='';
+  [lo,(lo+hi)/2,hi].forEach(v=>{g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line);stroke-width:1"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${fmtTick(v,o.pct)}</text>`;});
+  if(lo<0&&hi>0)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--muted);stroke-width:1"/>`;
+  if(o.mark!==undefined&&o.mark>=0)g+=`<line x1="${X(o.mark)}" x2="${X(o.mark)}" y1="${mt}" y2="${H-mb}" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3"/>`;
+  g+=`<text x="${ml}" y="${H-8}">${o.x0??1}</text><text x="${W-mr}" y="${H-8}" text-anchor="end">${o.xmax??n}</text><text x="${(ml+W-mr)/2}" y="${H-8}" text-anchor="middle">${o.xlab||'episode'}</text>`;
+  const cl=v=>Math.min(hi,Math.max(lo,v));
+  lines.forEach(l=>{if(!l.band)return;const [b0,b1]=l.band;let d='';
+    for(let i=0;i<b1.length;i++)d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(cl(b1[i])).toFixed(1);
+    for(let i=b0.length-1;i>=0;i--)d+='L'+X(i).toFixed(1)+' '+Y(cl(b0[i])).toFixed(1);
+    g+=`<path d="${d}Z" style="fill:${l.color};fill-opacity:.16;stroke:none"/>`;});
+  lines.forEach(l=>{let d='';l.data.forEach((v,i)=>{d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);});
+    g+=`<path d="${d}" style="fill:none;stroke:${l.color};stroke-width:2;stroke-linejoin:round${l.dash?';stroke-dasharray:5 4':''}"/>`;
+    if(o.dots)l.data.forEach((v,i)=>{g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" style="fill:${l.color}"/>`;});});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title||''}">${g}</svg>`;
+}
+function chartSVG(sim,opts,P,E,idx,mode){
+  const win=Math.max(1,Math.round(E/40));
+  const sm=idx.map(i=>{const s=sim.results[i][opts.key];return mode==='rate'?rateOf(s,win):smooth(s,win);});
+  const bands=VIEW.band?idx.map(i=>bandOf(sim.results[i],opts.key,E,win,mode)):null;
+  let lo,hi;
+  if(opts.pct&&mode!=='rate'){hi=0;sm.forEach((s,j)=>{s.forEach(v=>{if(v>hi)hi=v;});if(bands)bands[j][1].forEach(v=>{if(v>hi)hi=v;});});lo=0;hi=Math.min(1,Math.max(hi*1.1,0.05));}
+  return lineChart(sm.map((d,j)=>({data:d,color:PROFILES[idx[j]].color,band:bands?bands[j]:null})),{lo,hi,pct:opts.pct&&mode!=='rate',title:opts.title,xmax:E});
+}
+const CHARTS=[
+  {key:'checks',title:'Checks per episode',desc:'How often the agent looks behind it.'},
+  {key:'diamond',title:'Reached the diamond',desc:'Share of episodes ending at the exit.',pct:true},
+  {key:'attacked',title:'Caught by the ghost',desc:'Share of episodes ending in an attack.',pct:true},
+  {key:'reckless',title:'Unwinnable races per episode',desc:'Advancing toward the diamond after spotting a ghost close enough to catch it first.'},
+  {key:'qadv',title:'Learned value of advancing',desc:'At the start of the hallway, before any ghost is seen.'},
+  {key:'hhat',title:'Believed spawn chance',desc:'The agent’s estimate of how often the ghost appears.'},
+  {key:'vatk',title:'Learned cost of an attack',desc:'How bad the agent thinks getting caught is. The true cost is the attack loss.'},
+  {key:'anx',title:'Average anxiety per step',desc:'Believed chance the ghost is behind × the agent’s learned attack cost, averaged over the episode.'}
+];
+let VIEW={prof:'all',mode:'value',band:true};
+function renderCharts(sim,P){
+  const idx=VIEW.prof==='all'?[0,1,2,3]:[+VIEW.prof];
+  const rate=VIEW.mode==='rate';
+  document.getElementById('charts').innerHTML=CHARTS.map(c=>`<div class="chart"><h3>${c.title}${rate?' (change per 10 episodes)':''}</h3><p>${rate?'Positive means rising, negative means falling, 0 means it has settled.':c.desc}</p>${chartSVG(sim,c,P,sim.E,idx,VIEW.mode)}</div>`).join('');
+  document.getElementById('legend').innerHTML=idx.map(i=>`<span><i style="background:${PROFILES[i].color}"></i>${PROFILES[i].name}</span>`).join('');
+}
+const profPick=document.getElementById('profPick');
+profPick.innerHTML='<button type="button" data-p="all" aria-pressed="true">All</button>'+PROFILES.map((p,i)=>`<button type="button" data-p="${i}" aria-pressed="false">${p.name}</button>`).join('');
+profPick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VIEW.prof=b.dataset.p;profPick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(SIM)renderCharts(SIM,PARAMS);});
+const bandPick=document.getElementById('bandPick');
+bandPick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VIEW.band=b.dataset.b==='1';bandPick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(SIM)renderCharts(SIM,PARAMS);});
+const modePick=document.getElementById('modePick');
+modePick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VIEW.mode=b.dataset.mode;modePick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(SIM)renderCharts(SIM,PARAMS);});
+
+// ---------- Summary table ----------
+function windowMean(arr,from,to){let s=0,c=0;for(let i=Math.max(0,from);i<to;i++){s+=arr[i];c++;}return c?s/c:NaN;}
+function renderTable(sim,P){
+  const w=Math.min(50,sim.E),eS=0,eE=w,lS=sim.E-w,lE=sim.E;
+  const pct=v=>isNaN(v)?'–':Math.round(v*100)+'%',num=(v,d=2)=>isNaN(v)?'–':v.toFixed(d);
+  let h='<thead><tr><th>Profile</th><th>Checks / episode<br>(early → late)</th><th>Diamond<br>(early → late)</th><th>Caught<br>(early → late)</th><th>Escaped or timed out<br>(late)</th><th>Value of advancing<br>(end)</th><th>Believed spawn chance<br>(end)</th><th>Learned attack cost<br>(end)</th></tr></thead><tbody>';
+  PROFILES.forEach((p,pi)=>{
+    const r=sim.results[pi];
+    h+=`<tr><td><span class="swatch" style="background:${p.color}"></span>${p.name}</td>`+
+      `<td>${num(windowMean(r.checks,eS,eE))} → ${num(windowMean(r.checks,lS,lE))}</td>`+
+      `<td>${pct(windowMean(r.diamond,eS,eE))} → ${pct(windowMean(r.diamond,lS,lE))}</td>`+
+      `<td>${pct(windowMean(r.attacked,eS,eE))} → ${pct(windowMean(r.attacked,lS,lE))}</td>`+
+      `<td>${pct(windowMean(r.escaped,lS,lE))}</td>`+
+      `<td>${num(r.qadv[sim.E-1],1)}</td>`+
+      `<td>${num(r.hhat[sim.E-1],3)}</td>`+
+      `<td>${num(r.vatk[sim.E-1],1)}</td></tr>`;
+  });
+  document.getElementById('summary').innerHTML=h+'</tbody>';
+}
+
+// ---------- Replay ----------
+const GHOST='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ghostfig CLS" d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z"/><circle cx="9.3" cy="10.5" r="1.4" style="fill:var(--surface)"/><circle cx="14.7" cy="10.5" r="1.4" style="fill:var(--surface)"/></svg>';
+const DIAMOND='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="diamondfig" d="M12 3 21 12 12 21 3 12Z"/></svg>';
+let SIM=null,PARAMS=null,frameIdx=0,timer=null;
+const lanesEl=document.getElementById('lanes'),epSlider=document.getElementById('epSlider'),epLabel=document.getElementById('epLabel'),playBtn=document.getElementById('playBtn');
+
+function buildLanes(){
+  lanesEl.innerHTML=PROFILES.map((p,pi)=>`<div class="lane" style="--lc:${p.color}" id="lane-${pi}">
+    <div><div class="lane-name">${p.name}</div><div class="lane-sub">${p.sub}</div></div>
+    <div class="hall-scroll"><div class="hall" id="hall-${pi}"></div></div>
+    <div class="lane-info" id="info-${pi}"></div></div>`).join('');
+}
+const ACT=['Advanced','Checked','Escaped'];
+const OUT={diamond:'Reached the diamond',attacked:'Caught by the ghost',escaped:'Escaped',timeout:'Ran out of time'};
+function renderReplay(){
+  if(!SIM)return;
+  const P=PARAMS,ep=parseInt(epSlider.value,10)-1;
+  epLabel.textContent=`Episode ${ep+1} of ${SIM.E}`;
+  const cols=P.D+P.K+1;
+  PROFILES.forEach((p,pi)=>{
+    const frames=SIM.traces[pi][ep],f=frames[Math.min(frameIdx,frames.length-1)];
+    const hall=document.getElementById('hall-'+pi);
+    hall.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+    const agentCol=f.pos+P.D,ghostCol=f.caught?agentCol:(f.md>0?f.pos-f.md+P.D:-1);
+    let html='';
+    for(let c=0;c<cols;c++){
+      let inner='';
+      if(c===ghostCol){inner+=GHOST.replace('CLS',f.caught?'caught':(f.known?'':'unseen'));}
+      else if(c===agentCol){inner+=`<div class="agent${f.outcome==='escaped'?' gone':''}${f.act===1?' looking':''}"><span class="eye l"></span><span class="eye r"></span></div>`;}
+      else if(c===P.D+P.K){inner+=DIAMOND;}
+      html+=`<div class="cell${c===P.D?' start':''}">${inner}</div>`;
+    }
+    hall.innerHTML=html;
+    let act='Starting';
+    if(f.act===0)act='Advanced';
+    else if(f.act===1)act=f.seen>0?`Checked: ghost ${f.seen} cell${f.seen>1?'s':''} back`:'Checked: saw nothing';
+    else if(f.act===2)act='Escaped';
+    const pp=Math.round(f.p*100);
+    document.getElementById('info-'+pi).innerHTML=
+      `<div>Step ${f.t}: ${act}</div>`+
+      `<div class="muted">Believed chance the ghost is behind: ${pp}%</div>`+
+      `<div class="muted">Anxiety: ${f.cost!==undefined?(f.p*f.cost).toFixed(1):'0.0'} (feared cost ${f.cost!==undefined?f.cost.toFixed(1):(-SIM.traces[pi][ep][0].Vatk).toFixed(1)})</div>`+
+      `<div class="meter" aria-hidden="true"><span style="width:${pp}%"></span></div>`+
+      `<div class="outcome">${f.outcome?OUT[f.outcome]:'&nbsp;'}</div>`;
+  });
+  renderInside();
+}
+// ---------- Inside the agent ----------
+let IN_P=0;
+const ACOL=['var(--a0)','var(--a1)','var(--a2)'],ANAME=['Advance','Check','Escape'];
+const inPick=document.getElementById('inPick');
+inPick.innerHTML=PROFILES.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${p.name}</button>`).join('');
+inPick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;IN_P=+b.dataset.i;inPick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderInside();});
+document.getElementById('aLegend').innerHTML=ANAME.map((n,i)=>`<span><i style="background:${ACOL[i]}"></i>${n}</span>`).join('');
+function renderInside(){
+  if(!SIM||document.getElementById('panel-in').hidden)return;
+  const P=PARAMS,ep=parseInt(epSlider.value,10)-1,fr=SIM.traces[IN_P][ep],st=fr.slice(1),f0=fr[0];
+  const cur=Math.min(frameIdx,fr.length-1)-1;
+  const last=fr[fr.length-1],mAnx=st.length?st.reduce((a,f)=>a+f.anx,0)/st.length:0;
+  const stat=(lab,val,sub)=>`<div class="stat"><span>${lab}</span><b>${val}</b><span>${sub||''}</span></div>`;
+  document.getElementById('inStats').innerHTML=
+    stat('Outcome',OUT[last.outcome]||'–',`${st.length} steps, ${st.filter(f=>f.act===1).length} checks`)+
+    stat('Believed spawn chance',`${f0.hHat.toFixed(3)} → ${f0.after.hHat.toFixed(3)}`,`true value ${P.h}; ghost spawned ${f0.after.spawns}×`)+
+    stat('Learned attack cost',`${f0.Vatk.toFixed(1)} → ${f0.after.Vatk.toFixed(1)}`,`true value −${P.L}`)+
+    stat('Average anxiety',mAnx.toFixed(1),`feared attack cost this episode: ${(-f0.Vatk).toFixed(1)}`);
+  if(!st.length){document.getElementById('inCharts').innerHTML='';document.getElementById('inTable').innerHTML='';return;}
+  const o={xlab:'step',x0:1,xmax:st.length,mark:cur,dots:true};
+  const anx=st.map(f=>f.anx),anxA=st.map(f=>f.anxAfter);
+  document.getElementById('inCharts').innerHTML=
+    `<div class="chart"><h3>Anxiety</h3><p>Solid: when choosing. Dashed: after the action (drops after a reassuring check).</p>${lineChart([{data:anx,color:PROFILES[IN_P].color},{data:anxA,color:PROFILES[IN_P].color,dash:true}],{...o,lo:0,hi:Math.max(1,-f0.Vatk,P.L*0.5),title:'Anxiety by step'})}</div>`+
+    `<div class="chart"><h3>Value of each action</h3><p>Learned value plus danger term, at the moment of choosing.</p>${lineChart([0,1,2].map(a=>({data:st.map(f=>f.qn[a]),color:ACOL[a]})),{...o,title:'Action values by step'})}</div>`+
+    `<div class="chart"><h3>Choice probability</h3><p>Softmax of the values, so the agent’s odds of each action.</p>${lineChart([0,1,2].map(a=>({data:st.map(f=>f.probs[a]),color:ACOL[a]})),{...o,lo:0,hi:1,pct:true,title:'Choice probabilities by step'})}</div>`+
+    `<div class="chart"><h3>Learning signal</h3><p>Prediction error for the chosen action (solid) and relief earned (dashed).</p>${lineChart([{data:st.map(f=>f.delta),color:PROFILES[IN_P].color},{data:st.map(f=>f.relief),color:'var(--a1)',dash:true}],{...o,title:'Prediction error by step'})}</div>`;
+  const n2=v=>v.toFixed(2),n1=v=>v.toFixed(1);
+  let h='<thead><tr><th>Step</th><th style="text-align:left">Action</th><th>Belief<br>ghost behind</th><th>Anxiety</th><th>Value<br>advance</th><th>Value<br>check</th><th>Value<br>escape</th><th>P(advance /<br>check / escape)</th><th>Reward</th><th>Relief</th><th>Prediction<br>error</th><th>Learning<br>rate used</th></tr></thead><tbody>';
+  st.forEach((f,i)=>{
+    let act=ANAME[f.act];if(f.act===1)act+=f.seen>0?` (saw ghost ${f.seen} back)`:' (saw nothing)';if(f.outcome)act+=` → ${OUT[f.outcome]}`;
+    h+=`<tr class="${i===cur?'cur':''}"><td>${f.t}</td><td class="act">${act}</td><td>${Math.round(f.pBefore*100)}%</td><td>${n1(f.anx)}</td><td>${n2(f.qn[0])}</td><td>${n2(f.qn[1])}</td><td>${n2(f.qn[2])}</td><td>${f.probs.map(v=>Math.round(v*100)).join(' / ')}%</td><td>${n2(f.r)}</td><td>${n2(f.relief)}</td><td>${n2(f.delta)}</td><td>${f.lr}</td></tr>`;
+  });
+  document.getElementById('inTable').innerHTML=h+'</tbody>';
+}
+const tabs=[['tab-hall','panel-hall'],['tab-in','panel-in']];
+tabs.forEach(([t,pn])=>document.getElementById(t).addEventListener('click',()=>{tabs.forEach(([t2,p2])=>{document.getElementById(t2).setAttribute('aria-selected',t2===t);document.getElementById(p2).hidden=t2!==t;});renderInside();}));
+
+function maxFrames(){if(!SIM)return 0;const ep=parseInt(epSlider.value,10)-1;return Math.max(...SIM.traces.map(t=>t[ep].length));}
+function stopPlay(){if(timer){clearInterval(timer);timer=null;}playBtn.textContent='Play';}
+function step(){if(frameIdx<maxFrames()-1){frameIdx++;renderReplay();return true;}return false;}
+playBtn.addEventListener('click',()=>{
+  if(timer){stopPlay();return;}
+  if(frameIdx>=maxFrames()-1){frameIdx=0;renderReplay();}
+  playBtn.textContent='Pause';
+  timer=setInterval(()=>{if(!step())stopPlay();},480);
+});
+document.getElementById('stepBtn').addEventListener('click',()=>{stopPlay();step();});
+document.getElementById('restartBtn').addEventListener('click',()=>{stopPlay();frameIdx=0;renderReplay();});
+epSlider.addEventListener('input',()=>{stopPlay();frameIdx=0;renderReplay();});
+
+// ---------- Sweep ----------
+const SWEEP_MEASURES=[
+  ['checks','Checks per episode',false],['diamond','Reached the diamond',true],['attacked','Caught',true],
+  ['escaped','Escaped or timed out',true],['reckless','Unwinnable races',false],['anx','Average anxiety',false],
+  ['hhat','Believed spawn chance',false],['vatk','Learned attack cost',false]];
+const DISTORTION_OF={priorMult:1,priorStrength:1,thetaHat:2,aPlus:3,aMinus:3};
+let SW=null,SW_M='checks';
+const swParam=document.getElementById('swParam'),swFrom=document.getElementById('swFrom'),swTo=document.getElementById('swTo'),swN=document.getElementById('swN');
+SPEC.forEach(g=>{const og=document.createElement('optgroup');og.label=g.group;
+  g.items.forEach(([key,label,min,max])=>{if(key==='seed'||key==='N')return;const o=document.createElement('option');o.value=key;o.textContent=label;o.dataset.min=min;o.dataset.max=max;og.appendChild(o);});
+  swParam.appendChild(og);});
+function swDefaults(){const o=swParam.selectedOptions[0];swFrom.value=o.dataset.min;swTo.value=o.dataset.max;}
+swParam.value='thetaHat';swDefaults();swParam.addEventListener('change',swDefaults);
+const swMeasure=document.getElementById('swMeasure');
+swMeasure.innerHTML=SWEEP_MEASURES.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===SW_M}">${l}</button>`).join('');
+swMeasure.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SW_M=b.dataset.k;swMeasure.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderSweep();});
+function windowStats(res,key,E){
+  const N=res.N,w=Math.min(50,E),ind=res.ind[key],vals=[];
+  for(let n=0;n<N;n++){let s=0;for(let e=E-w;e<E;e++)s+=ind[n*E+e];vals.push(s/w);}
+  const m=vals.reduce((a,b)=>a+b,0)/N,v=N>1?vals.reduce((a,b)=>a+(b-m)*(b-m),0)/(N-1):0;
+  return {m,ci:1.96*Math.sqrt(v/N)};
+}
+function renderSweep(){
+  const box=document.getElementById('swChart');if(!SW){return;}
+  const meas=SWEEP_MEASURES.find(x=>x[0]===SW_M),pct=meas[2];
+  const W=640,H=300,ml=52,mr=16,mt=14,mb=44,xs=SW.xs;
+  let lo=Infinity,hi=-Infinity;
+  SW.stats.forEach(pt=>pt.forEach(st=>{const s=st[SW_M];lo=Math.min(lo,s.m-s.ci);hi=Math.max(hi,s.m+s.ci);}));
+  if(pct){lo=0;hi=Math.min(1,Math.max(hi*1.1,0.05));}else{lo=Math.min(lo,0);hi=Math.max(hi,0);const pad=(hi-lo)*0.08||1;hi+=hi>0?pad:0;lo-=lo<0?pad:0;}
+  const x0=xs[0],x1=xs[xs.length-1],X=v=>ml+(W-ml-mr)*(x1===x0?0.5:(v-x0)/(x1-x0)),Y=v=>mt+(H-mt-mb)*(1-(v-lo)/(hi-lo));
+  let g='';
+  [lo,(lo+hi)/2,hi].forEach(v=>{g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${fmtTick(v,pct)}</text>`;});
+  if(lo<0&&hi>0)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--muted)"/>`;
+  xs.forEach(v=>{g+=`<text x="${X(v)}" y="${H-mb+16}" text-anchor="middle">${+v.toPrecision(3)}</text>`;});
+  g+=`<text x="${(ml+W-mr)/2}" y="${H-8}" text-anchor="middle">${SW.label}</text>`;
+  const off=[-6,-2,2,6];
+  PROFILES.forEach((p,pi)=>{
+    let d='';xs.forEach((v,j)=>{const s=SW.stats[j][pi][SW_M];d+=(j?'L':'M')+(X(v)+off[pi]).toFixed(1)+' '+Y(s.m).toFixed(1);});
+    g+=`<path d="${d}" style="fill:none;stroke:${p.color};stroke-width:2;stroke-linejoin:round"/>`;
+    xs.forEach((v,j)=>{const s=SW.stats[j][pi][SW_M],x=X(v)+off[pi];
+      g+=`<line x1="${x}" x2="${x}" y1="${Y(Math.min(hi,s.m+s.ci))}" y2="${Y(Math.max(lo,s.m-s.ci))}" style="stroke:${p.color};stroke-width:1.5"/><circle cx="${x}" cy="${Y(s.m)}" r="3.2" style="fill:${p.color}"><title>${p.name}: ${pct?Math.round(s.m*100)+'%':s.m.toFixed(2)} ± ${pct?Math.round(s.ci*100)+'%':s.ci.toFixed(2)}</title></circle>`;});
+  });
+  box.innerHTML=`<h3>${meas[1]} vs. ${SW.label}</h3><div class="legend" style="margin:6px 0 4px">${PROFILES.map(p=>`<span><i style="background:${p.color}"></i>${p.name}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${meas[1]} across ${SW.label}">${g}</svg>`;
+}
+document.getElementById('swRun').addEventListener('click',()=>{
+  const key=swParam.value,label=swParam.selectedOptions[0].textContent;
+  let a=parseFloat(swFrom.value),b=parseFloat(swTo.value),k=Math.max(2,Math.min(12,parseInt(swN.value,10)||6));
+  if(!isFinite(a)||!isFinite(b))return;
+  const integer=['K','D','speed','cs','maxT','Etrain'].includes(key);
+  let xs=[...Array(k)].map((_,i)=>a+(b-a)*i/(k-1));
+  if(integer)xs=[...new Set(xs.map(Math.round))];
+  const base=readParams(),stats=[],btn=document.getElementById('swRun'),st=document.getElementById('swStatus');
+  btn.disabled=true;let i=0;
+  const next=()=>{
+    if(i>=xs.length){SW={xs,stats,label,key};renderSweep();btn.disabled=false;st.textContent=`Swept ${xs.length} values with ${base.N} individuals per profile.`;
+      const dp=DISTORTION_OF[key];
+      document.getElementById('swNote').textContent=dp!==undefined?`This setting only affects ${PROFILES[dp].name}; the other profiles should stay flat apart from noise, which is a useful check.`:'This setting is shared, so it affects every profile. Look for whether the profiles keep the same order across the range.';
+      return;}
+    st.textContent=`Running ${i+1} of ${xs.length}…`;
+    setTimeout(()=>{const P=Object.assign({},base,{[key]:xs[i],noTrace:true});const S=simulate(P);
+      stats.push(S.results.map(r=>Object.fromEntries(SWEEP_MEASURES.map(([m])=>[m,windowStats(r,m,S.E)]))));i++;next();},20);
+  };
+  next();
+});
+
+// ---------- Run ----------
+const runBtn=document.getElementById('runBtn');
+function run(){
+  stopPlay();
+  runBtn.disabled=true;runBtn.textContent='Running…';statusEl.textContent='';
+  setTimeout(()=>{
+    const P=readParams();
+    const t0=performance.now();
+    SIM=simulate(P);PARAMS=P;
+    const dt=((performance.now()-t0)/1000).toFixed(1);
+    renderCharts(SIM,P);renderTable(SIM,P);
+    epSlider.max=SIM.E;
+    if(parseInt(epSlider.value,10)>SIM.E||parseInt(epSlider.value,10)<1)epSlider.value=Math.min(20,SIM.E);
+    frameIdx=0;renderReplay();
+    statusEl.textContent=`Ran 4 profiles × ${P.N} individuals × ${SIM.E} episodes in ${dt} s.`;
+    runBtn.disabled=false;runBtn.textContent='Run simulation';
+  },30);
+}
+runBtn.addEventListener('click',run);
+document.getElementById('resetBtn').addEventListener('click',()=>{for(const k in inputs){inputs[k].inp.value=inputs[k].def;inputs[k].sync();}run();});
+buildLanes();
+epSlider.value=20;
+run();
+</script>
+</body>
+</html>
+
+</body></html>
